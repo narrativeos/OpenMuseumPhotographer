@@ -131,6 +131,14 @@ fun PhotographyScreen(ui: PhotographyUiState, onShutter: () -> Unit) {
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
             )
         }
+        // 检测没跑起来也得看得见（首片真机冒烟就栽在这——静默退参考框）
+        if (ui.detectorError != null) {
+            Text(
+                ui.detectorError!!,
+                color = Color(0xFFFFB74D), fontSize = 13.sp,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 48.dp, start = 16.dp, end = 16.dp),
+            )
+        }
         LockOverlay(ui, Modifier.fillMaxSize())
 
         // 底部 HUD 悬浮叠在画面上：指标带 → 提示带（拍摄键正上方）→ 快门 → 指路

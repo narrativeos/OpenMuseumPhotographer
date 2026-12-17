@@ -34,8 +34,9 @@ object YuvFrame {
             for (col in 0 until width) {
                 val y = yBuf.get(yRowOff + col * yPix).toInt() and 0xFF
                 val uvIdx = uvRowOff + (col / 2) * uvPix
-                val u = uBuf.get(uvIdx).toInt() and 0xFF - 128
-                val v = vBuf.get(uvIdx).toInt() and 0xFF - 128
+                // 括号不能省：`and 0xFF - 128` 会先算 0xFF-128（优先级坑）
+                val u = (uBuf.get(uvIdx).toInt() and 0xFF) - 128
+                val v = (vBuf.get(uvIdx).toInt() and 0xFF) - 128
                 val r = (y + ((1436 * v) shr 10)).coerceIn(0, 255)
                 val gRaw = y - ((352 * u + 731 * v) shr 10)
                 val g = gRaw.coerceIn(0, 255)

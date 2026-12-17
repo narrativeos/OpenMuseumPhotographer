@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -73,6 +74,7 @@ class PhotographyActivity : ComponentActivity() {
     @Volatile private var stableTicks = 0
     @Volatile private var shooting = false
     @Volatile private var lastProcessMs = 0L
+    @Volatile private var lastDetectLogMs = 0L
     @Volatile private var ledgerCache: Ledger? = null
 
     private val permissionLauncher = registerForActivityResult(
@@ -166,8 +168,13 @@ class PhotographyActivity : ComponentActivity() {
         if (detector != null) return
         val host = TargetDetector(applicationContext)
         detectorThread.execute {
-            host.create().onSuccess { detector = host }
-                .onFailure { ui.detectorError = "检测模型没跑起来——引导退参考框" }
+            host.create().onSuccess {
+                detector = host
+                Log.i(TargetDetector.TAG, "检测器就绪，逐帧检测开跑")
+            }.onFailure {
+                Log.e(TargetDetector.TAG, "检测模型没跑起来", it)
+                ui.detectorError = "检测模型没跑起来——引导退参考框（${it.message}）"
+            }
         }
     }
 
@@ -202,6 +209,11 @@ class PhotographyActivity : ComponentActivity() {
                 if (bitmap != null) {
                     val found = det.detectBitmap(bitmap, rotation)
                     val ranked = TargetRanking.rankTargets(found, postRot.first.toFloat(), postRot.second.toFloat())
+                    if (System.currentTimeMillis() - lastDetectLogMs > 3000) {
+                        lastDetectLogMs = System.currentTimeMillis()
+                        Log.i(TargetDetector.TAG, "检测：帧内 ${found.size} 条 → 候选 ${ranked.size} 条"
+                            + (ranked.firstOrNull()?.let { " 首候选 ${it.category}/${it.score}" } ?: ""))
+                    }
                     if (ranked.isNotEmpty()) {
                         candidates = ranked
                         lockedCategory = ranked.first().category

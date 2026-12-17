@@ -1,6 +1,7 @@
 package com.wangzan101.mika.photography
 
 import android.content.Context
+import android.util.Log
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.framework.image.MPImage
 import com.google.mediapipe.tasks.components.containers.Detection as MpDetection
@@ -25,16 +26,21 @@ class TargetDetector(private val context: Context) {
 
     val isReady: Boolean get() = detector != null
 
-    /** 建检测器：模型 buffer 直接读 assets（GPU delegate，失败退 CPU）。 */
+    /** 建检测器：模型 buffer 直接读 assets（GPU delegate，失败退 CPU）。
+     *  MediaPipe 要求 direct/MappedByteBuffer——wrap 的 heap buffer 会报
+     *  IllegalArgumentException（首片真机冒烟的根因）。 */
     @Synchronized
     fun create(): Result<Unit> = runCatching {
-        val buffer = ByteBuffer.wrap(context.assets.open(ASSET_MODEL).use { it.readBytes() })
+        val bytes = context.assets.open(ASSET_MODEL).use { it.readBytes() }
+        fun directBuffer(): ByteBuffer =
+            ByteBuffer.allocateDirect(bytes.size).apply { put(bytes); rewind() }
         detector = runCatching {
-            build(buffer.duplicate(), gpu = true)
+            build(directBuffer(), gpu = true).also { Log.i(TAG, "检测器已建：GPU delegate") }
         }.getOrElse {
-            build(buffer, gpu = false)
+            Log.w(TAG, "GPU 建检测失败，退 CPU：${it.message}")
+            build(directBuffer(), gpu = false).also { Log.i(TAG, "检测器已建：CPU delegate") }
         }
-    }
+    }.onFailure { Log.e(TAG, "检测器创建失败", it) }
 
     private fun build(modelBuffer: ByteBuffer, gpu: Boolean): ObjectDetector {
         var base = BaseOptions.builder().setModelAssetBuffer(modelBuffer)
@@ -64,7 +70,8 @@ class TargetDetector(private val context: Context) {
             val opts = ImageProcessingOptions.builder().setRotationDegrees(rotationDegrees).build()
             val result: ObjectDetectorResult = det.detectForVideo(mpImage, opts, ts)
             result.detections().mapNotNull { d -> toBox(d) }
-        }.getOrDefault(emptyList())
+        }.onFailure { Log.w(TAG, "逐帧检测失败：${it.message}") }
+            .getOrDefault(emptyList())
     }
 
     /** Bitmap 入口（静态帧/分析帧用，[rotationDegrees] 同 [detect]）。 */
@@ -100,6 +107,7 @@ class TargetDetector(private val context: Context) {
     }
 
     companion object {
+        const val TAG = "Photography"
         const val ASSET_MODEL = "models/efficientdet_lite0.tflite"
         private const val MAX_RESULTS = 6
 
