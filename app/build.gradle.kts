@@ -58,8 +58,12 @@ android {
     // 自带的运行环境(assets/runtime/rootfs.tar.xz,tools/sandbox/build-runtime.py 生成)已是 xz,不再压一遍
     // 组件库的开发页 assets/miniapp-lib/1/test.html 留在源码里(在那个目录起本地服务器就能打开),不进 APK;
     // 写了这一项就不再套 aapt 的缺省规则,前面几条照抄缺省(隐藏文件、版本库目录、备份文件)
+    // 自带的运行环境(assets/runtime/rootfs.tar.xz,tools/sandbox/build-runtime.py 生成)已是 xz,不再压一遍
+    // 目标检测模型(assets/models/efficientdet_lite0.tflite)已是 flatbuffer 压缩格式,再压无益
+    // 组件库的开发页 assets/miniapp-lib/1/test.html 留在源码里(在那个目录起本地服务器就能打开),不进 APK;
     androidResources {
         noCompress += "xz"
+        noCompress += "tflite"
         // Tesseract assets.openFd() requires an uncompressed entry; traineddata is already compressed
         noCompress += "traineddata"
         ignoreAssetsPatterns += listOf(
@@ -169,6 +173,12 @@ dependencies {
     implementation(files("libs/sherpa-onnx-2.0.3-static.aar"))
     // 认屏上的阿拉伯字母维吾尔文(ML Kit 自带模型不认):Tesseract4Android 4.9.0,只在 JitPack 上,放在 app/libs
     implementation(files("libs/tesseract4android-4.9.0.aar"))
+    // 摄影师版:相机预览+静帧(CameraX)、目标检测(MediaPipe Tasks Vision 原生 SDK,模型 assets/models 自带)
+    implementation(libs.camerax.core)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.view)
+    implementation(libs.mediapipe.tasks.vision)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
