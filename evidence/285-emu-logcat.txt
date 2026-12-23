@@ -1,0 +1,41 @@
+--------- beginning of main
+12-23 11:46:40.132  3649  4293 W Photography: GPU 建检测失败，退 CPU：internal: CalculatorGraph::Run() failed: 
+12-23 11:46:40.132  3649  4293 W Photography: Calculator::Open() for node "mediapipe_tasks_vision_objectdetectorgraph__mediapipe_tasks_core_inferencesubgraph__inferencecalculator__mediapipe_tasks_vision_objectdetectorgraph__mediapipe_tasks_core_inferencesubgraph__InferenceCalculator" failed: OpenGL ES 3.1 or above is required to use OpenGL inference.
+12-23 11:46:40.200  3649  4293 I Photography: 检测器已建：CPU delegate
+12-23 11:46:40.201  3649  4293 I Photography: 检测器就绪，逐帧检测开跑
+12-23 11:46:40.315  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:46:43.523  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:46:46.534  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:46:49.544  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:46:52.561  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:46:55.578  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:46:58.610  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:01.718  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:04.723  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:07.748  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:11.026  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:14.043  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:17.051  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:20.069  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:23.341  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:26.362  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:29.372  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:32.375  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:35.386  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:38.654  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:41.668  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:44.689  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:47.701  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:50.719  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:53.899  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:47:57.170  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:00.190  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:03.423  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:06.441  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:09.452  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:12.968  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:16.208  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:19.299  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:22.312  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:25.322  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
+12-23 11:48:28.339  3649  4313 I Photography: 检测：帧内 3 条 → 候选 3 条 首候选 keyboard/0.54626876
