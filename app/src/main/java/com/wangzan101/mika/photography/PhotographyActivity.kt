@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 
 /**
  * 摄影师版拍摄页（首片）：CameraX 预览+静帧管线、MediaPipe 检测锁定跟随、
@@ -75,7 +76,10 @@ class PhotographyActivity : ComponentActivity() {
     @Volatile private var shooting = false
     @Volatile private var lastProcessMs = 0L
     @Volatile private var lastDetectLogMs = 0L
+    @Volatile private var lastAdvice: ArtAdvice? = null
     @Volatile private var ledgerCache: Ledger? = null
+    /** 闪光灯状态：首片无 torch 开关恒关（后片接 camera.js 的 torch 逻辑时翻）。 */
+    @Volatile private var torchOn = false
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -274,14 +278,62 @@ class PhotographyActivity : ComponentActivity() {
             ui.sharpness = eval.sharpness
             ui.sharpnessPass = eval.sharpnessPass
             ui.exposure = eval.exposure
+            ui.underRatio = eval.underRatio
             ui.highlightRatio = eval.highlightRatio
             ui.glarePass = eval.glarePass
             ui.evalPass = eval.pass
         }
         ui.stable = stableTicks >= 3
+        // 三支柱建议（285）：锁定期才有艺术可谈——曝光补偿/视角/拍前功课
+        val advice = if (feedback.locked) {
+            currentAdvice(feedback)
+        } else {
+            ui.adviceLine = ""
+            null
+        }
+        if (advice != null) {
+            ui.adviceLine = ArtisticGuidance.renderLine(advice)
+        }
+        lastAdvice = advice
         val ledger = ledgerCache ?: return
         ui.panoLine = panoLine(ledger)
         ui.nextItemLine = LedgerLogic.nextDirection(ledger)
+    }
+
+    /** 建议曝光补偿下发：返回是否真动了补偿（动了才需要拍完复位）。 */
+    private fun applyAdviceExposure(): Boolean {
+        val cam = camera ?: return false
+        val advice = lastAdvice ?: return false
+        if (advice.exposureCompensationEv == 0f) return false
+        return runCatching {
+            // CameraX 曝光补偿一档 1/6 EV，档位区间随机型
+            val range = cam.cameraInfo.exposureState.exposureCompensationRange
+            val index = (advice.exposureCompensationEv * 6).roundToInt()
+                .coerceIn(range.lower, range.upper)
+            cam.cameraControl.setExposureCompensationIndex(index)
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun resetExposure() {
+        val cam = camera ?: return
+        runCatching { cam.cameraControl.setExposureCompensationIndex(0) }
+    }
+
+    /** 三支柱建议的现场事实打包（publishUiState 与 shoot 同源）。 */
+    private fun currentAdvice(feedback: GuideFeedback): ArtAdvice {        val edgeHug = feedback.reasons.any { it.contains("贴边") }
+        return ArtisticGuidance.advise(
+            ArtScene(
+                exposure = ui.exposure,
+                overRatio = ui.highlightRatio, // 高光占比即过曝面的代理指标（三指标同源）
+                underRatio = ui.underRatio,
+                glarePass = ui.glarePass,
+                highlightRatio = ui.highlightRatio,
+                edgeHugging = edgeHug,
+                lockedCategory = lockedCategory,
+                flashOn = torchOn,
+            ),
+        )
     }
 
     /** 间级链路的屏上呈现：全景缺席清单（有连拍帧兜底的厅不算缺）。 */
@@ -310,6 +362,8 @@ class PhotographyActivity : ComponentActivity() {
             return
         }
         shooting = true
+        // 三支柱①：按建议下发曝光补偿（1/6 EV 一档，夹在设备档位区间内）
+        val compensated = applyAdviceExposure()
         val temp = createTempFile("photography", ".jpg", cacheDir)
         capture.takePicture(
             ImageCapture.OutputFileOptions.Builder(temp).build(),
@@ -317,6 +371,7 @@ class PhotographyActivity : ComponentActivity() {
             object : ImageCapture.OnImageSavedCallback {
                 override fun onError(exc: ImageCaptureException) {
                     shooting = false
+                    if (compensated) resetExposure()
                     ui.flash("快门没响——${exc.message}")
                 }
 
@@ -343,6 +398,7 @@ class PhotographyActivity : ComponentActivity() {
                             PhotoLibrary.Record(ref, ref, PanoPlanner.PhotoMeta(), Instant.now().toString())
                         )
                         shooting = false
+                        if (compensated) resetExposure()
                         ui.flash(
                             if (item != null) "已拍·已存——挂账 ${item.hall} ${item.name}"
                             else "已拍·已存"

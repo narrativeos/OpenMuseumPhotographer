@@ -77,6 +77,7 @@ class PhotographyUiState {
     var sharpness by mutableStateOf(0f)
     var sharpnessPass by mutableStateOf(true)
     var exposure by mutableStateOf(Exposure.OK)
+    var underRatio by mutableStateOf(0f)
     var highlightRatio by mutableStateOf(0f)
     var glarePass by mutableStateOf(true)
     var evalPass by mutableStateOf(true)
@@ -84,6 +85,9 @@ class PhotographyUiState {
 
     var panoLine by mutableStateOf("")
     var nextItemLine by mutableStateOf("")
+
+    /** 三支柱建议（桂昊雯：光影/避反光/先读再拍）——锁定期屏上可见。 */
+    var adviceLine by mutableStateOf("")
 
     private val handler = Handler(Looper.getMainLooper())
     private var flashJob: Runnable? = null
@@ -154,6 +158,15 @@ fun PhotographyScreen(ui: PhotographyUiState, onShutter: () -> Unit) {
             MetricsRow(ui)
             Spacer(Modifier.height(8.dp))
             GuideBand(ui)
+            // 三支柱建议：锁定期才显示（没目标谈不上艺术），琥珀色细字不抢提示带
+            if (ui.adviceLine.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    ui.adviceLine,
+                    color = Color(0xFFFFCC80), fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = onShutter,
