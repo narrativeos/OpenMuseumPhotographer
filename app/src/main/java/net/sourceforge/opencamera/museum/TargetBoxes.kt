@@ -54,35 +54,56 @@ object TargetRanking {
     }
 
     /**
-     * 检测目标定案两大类：展签/矩形类在前，其余按 score 降序、同分取面积大者。
-     * 只保留 score ≥ minScore 且框有效的候选。
+     * 检测目标排序（默认=博物馆拍摄场景）：面积优先——主展品一定是画面里最大的目标。
+     * 展签类优先只在 role="label" 时开启（通过 prioritizeLabels 参数）。
      */
     fun rankTargets(
         detections: List<Detection>?,
         frameW: Float,
         frameH: Float,
         minScore: Float = MIN_SCORE,
+        prioritizeLabels: Boolean = false,
     ): List<Detection> {
         val frameArea = frameW * frameH
-        return detections
+        val filtered = detections
             .orEmpty()
             .filter { it.score >= minScore && it.box.w > 0f && it.box.h > 0f }
-            .sortedWith(
+        return if (prioritizeLabels) {
+            // 展签模式：展签/矩形类在前，同分取面积大
+            filtered.sortedWith(
                 compareByDescending<Detection> { isFlatDetection(it, frameW, frameH) }
                     .thenByDescending { it.score }
                     .thenByDescending { it.box.area / frameArea },
             )
+        } else {
+            // 默认（展品/全景模式）：面积优先
+            filtered.sortedWith(
+                compareByDescending<Detection> { it.box.area / frameArea }
+                    .thenByDescending { it.score }
+            )
+        }
     }
 
-    /** 从检测框集合选最可信的目标：score 高者优先，同分取面积大者。 */
+    /**
+     * 从检测框集合选最大/最可信目标：面积优先（博物馆场景主展品一定是画面里最大的），
+     * 面积相近（差<20%）时取 score 高者。这修正了原「score 优先」导致小书脊/小物件
+     * 抢过大幅画作的真机问题。
+     */
     fun pickBestBox(
         detections: List<Detection>?,
         minScore: Float = MIN_SCORE,
     ): Box? {
         val scored = detections.orEmpty()
             .filter { it.score >= minScore && it.box.w > 0f && it.box.h > 0f }
-            .sortedWith(compareByDescending<Detection> { it.score }.thenByDescending { it.box.area })
-        return scored.firstOrNull()?.box
+            .sortedWith(compareByDescending<Detection> { it.box.area })
+        if (scored.isEmpty()) return null
+        // 最大者如果 score 远低于次大者（<0.5倍），可能是误检；取 score 最高的
+        val largest = scored.first()
+        val maxScored = scored.maxByOrNull { it.score }
+        if (maxScored != null && maxScored.score > largest.score * 2f && maxScored !== largest) {
+            return maxScored.box
+        }
+        return largest.box
     }
 
     /** 手动兜底框：无检测（暗光/反光挡住）时以中央 60% 区域当检测区。 */

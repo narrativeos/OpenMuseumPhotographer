@@ -14,11 +14,19 @@ class TargetBoxesTest {
     private val fh = 720f
 
     @Test
-    fun `展签矩形类优先于实物`() {
+    fun `默认模式面积优先_大目标在前`() {
+        val statue = Detection("person", 0.9f, Box(100f, 100f, 400f, 500f))  // 大面积
+        val label = Detection("book", 0.3f, Box(300f, 200f, 300f, 150f))     // 小面积
+        val ranked = TargetRanking.rankTargets(listOf(statue, label), fw, fh)
+        assertEquals("person", ranked.first().category) // 面积大的在前
+    }
+
+    @Test
+    fun `展签模式_prioritizeLabels时展签优先`() {
         val statue = Detection("person", 0.9f, Box(100f, 100f, 400f, 500f))
         val label = Detection("book", 0.3f, Box(300f, 200f, 300f, 150f))
-        val ranked = TargetRanking.rankTargets(listOf(statue, label), fw, fh)
-        assertEquals("book", ranked.first().category)
+        val ranked = TargetRanking.rankTargets(listOf(statue, label), fw, fh, prioritizeLabels = true)
+        assertEquals("book", ranked.first().category) // 展签模式才优先
     }
 
     @Test
