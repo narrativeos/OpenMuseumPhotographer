@@ -3,9 +3,13 @@ buildscript {
     repositories {
         google()
         mavenCentral()
+        gradlePluginPortal()
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.5.3'
+        // 博物馆底仓（474）：AGP 9 内置 Kotlin 编译（stdlib 随 AGP），
+        // 只另挂台账持久化需要的 kotlinx.serialization 编译器插件（版本对齐 AGP 内置 KGP 2.2.10）
+        classpath 'org.jetbrains.kotlin:kotlin-serialization:2.2.10'
     }
 }
 
