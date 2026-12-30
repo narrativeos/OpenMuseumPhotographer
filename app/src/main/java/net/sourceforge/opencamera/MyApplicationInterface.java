@@ -3793,6 +3793,7 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         last_images_type = LastImagesType.FILE;
         LastImage last_image = new LastImage(file.getAbsolutePath(), share);
         last_images.add(last_image);
+        museumSaved(file.getAbsolutePath());
     }
 
     void addLastImageSAF(Uri uri, boolean share) {
@@ -3803,6 +3804,7 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         last_images_type = LastImagesType.SAF;
         LastImage last_image = new LastImage(uri, share);
         last_images.add(last_image);
+        museumSaved(uri.toString());
     }
 
     void addLastImageMediaStore(Uri uri, boolean share) {
@@ -3813,6 +3815,17 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         last_images_type = LastImagesType.MEDIASTORE;
         LastImage last_image = new LastImage(uri, share);
         last_images.add(last_image);
+        museumSaved(uri.toString());
+    }
+
+    /** 博物馆快门挂账（474）：存片线程调，台账匹配 + 多角度备注走 MuseumGuide 内部锁。 */
+    private void museumSaved(String ref) {
+        Preview preview = main_activity.getPreview();
+        if( preview == null ) return;
+        net.sourceforge.opencamera.museum.MuseumGuide guide = preview.getMuseumGuide();
+        if( guide != null && guide.getEnabled() ) {
+            guide.onPhotoSaved(ref);
+        }
     }
 
     void clearLastImages() {

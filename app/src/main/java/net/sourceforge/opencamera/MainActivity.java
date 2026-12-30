@@ -3,6 +3,7 @@ package net.sourceforge.opencamera;
 import net.sourceforge.opencamera.cameracontroller.CameraController;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager2;
+import net.sourceforge.opencamera.museum.MuseumGuide;
 import net.sourceforge.opencamera.preview.Preview;
 import net.sourceforge.opencamera.preview.VideoProfile;
 import net.sourceforge.opencamera.remotecontrol.BluetoothRemoteControl;
@@ -131,6 +132,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     private MultiCamHandler multiCamHandler;
 
     private Preview preview;
+    private MuseumGuide museum_guide;
     private OrientationEventListener orientationEventListener;
     private View.OnLayoutChangeListener layoutChangeListener;
     private int large_heap_memory;
@@ -376,6 +378,12 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         preview = new Preview(applicationInterface, (this.findViewById(R.id.preview)));
         if( MyDebug.LOG )
             Log.d(TAG, "onCreate: time after creating preview: " + (System.currentTimeMillis() - debug_time));
+
+        // 博物馆引导层（474）：逐帧吃 preview bitmap 出检测/指标，快门出片挂台账
+        museum_guide = new MuseumGuide(this);
+        museum_guide.setEnabled(
+            PreferenceManager.getDefaultSharedPreferences(this).getBoolean("museum_guide", true));
+        preview.setMuseumGuide(museum_guide);
 
         if( settings_is_open ) {
             // must be done after creating preview
@@ -1053,6 +1061,10 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         waitUntilImageQueueEmpty();
 
         preview.onDestroy();
+        if( museum_guide != null ) {
+            museum_guide.close();
+            museum_guide = null;
+        }
         if( applicationInterface != null ) {
             applicationInterface.onDestroy();
         }
@@ -5812,6 +5824,11 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
     public Preview getPreview() {
         return this.preview;
+    }
+
+    /** 博物馆引导层（474）。 */
+    public MuseumGuide getMuseumGuide() {
+        return this.museum_guide;
     }
 
     public boolean isCameraInBackground() {

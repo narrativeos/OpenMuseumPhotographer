@@ -23,6 +23,8 @@ import net.sourceforge.opencamera.PreferenceKeys;
 import net.sourceforge.opencamera.preview.ApplicationInterface;
 import net.sourceforge.opencamera.R;
 import net.sourceforge.opencamera.cameracontroller.CameraController;
+import net.sourceforge.opencamera.museum.MuseumGuide;
+import net.sourceforge.opencamera.museum.MuseumOverlay;
 import net.sourceforge.opencamera.preview.Preview;
 
 import android.app.KeyguardManager;
@@ -2915,8 +2917,11 @@ public class DrawPreview {
         int ui_rotation = preview.getUIRotation();
 
         // set up preview bitmaps (histogram etc)
-        boolean want_preview_bitmap = want_histogram || want_zebra_stripes || want_focus_peaking || want_pre_shots;
-        boolean use_preview_bitmap_small = want_histogram || want_zebra_stripes || want_focus_peaking;
+        // 博物馆引导层（474）也吃 preview bitmap 小图通路（检测/指标），在场就开启
+        MuseumGuide museum_guide = preview.getMuseumGuide();
+        boolean museum_active = museum_guide != null && museum_guide.getEnabled();
+        boolean want_preview_bitmap = want_histogram || want_zebra_stripes || want_focus_peaking || want_pre_shots || museum_active;
+        boolean use_preview_bitmap_small = want_histogram || want_zebra_stripes || want_focus_peaking || museum_active;
         boolean use_preview_bitmap_full = want_pre_shots;
         if( want_preview_bitmap != preview.isPreviewBitmapEnabled() || use_preview_bitmap_small != preview.usePreviewBitmapSmall() || use_preview_bitmap_full != preview.usePreviewBitmapFull() ) {
             if( want_preview_bitmap ) {
@@ -3239,6 +3244,12 @@ public class DrawPreview {
             long time_taken = System.currentTimeMillis() - time_ms;
             Log.d(TAG, "onDrawPreview time: " + time_taken);
         }*/
+
+        // 博物馆引导 overlay（474）：锁定框/指标 bar/提示带/指路行——
+        // 画在所有既有叠加层之上，全部低存在感绘制不抢快门
+        if( museum_guide != null && museum_guide.getEnabled() ) {
+            MuseumOverlay.draw( canvas, museum_guide );
+        }
     }
 
     private void setLastImageMatrix(Canvas canvas, Bitmap bitmap, int this_ui_rotation, boolean flip_front) {

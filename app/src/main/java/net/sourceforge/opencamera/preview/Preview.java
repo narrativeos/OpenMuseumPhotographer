@@ -95,6 +95,7 @@ import android.view.View.MeasureSpec;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import net.sourceforge.opencamera.museum.MuseumGuide;
 
 /** This class was originally named due to encapsulating the camera preview,
  *  but in practice it's grown to more than this, and includes most of the
@@ -169,6 +170,9 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
     private Bitmap focus_peaking_bitmap_buffer;
     private Bitmap focus_peaking_bitmap_buffer_temp;
     private Bitmap focus_peaking_bitmap;
+
+    // 博物馆引导层（474）：MainActivity 建、逐帧分析吃这里的 preview bitmap
+    private MuseumGuide museum_guide;
 
     private boolean want_pre_shots; // whether to store pre-shots from preview bitmap, requires want_preview_bitmap==true and use_preview_bitmap_full==true
 
@@ -8473,6 +8477,19 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
         return refreshPreviewBitmapTask != null;
     }
 
+    /** 博物馆引导层（474）：null = 未建；开关走自己的 enabled 位。 */
+    public void setMuseumGuide(MuseumGuide guide) {
+        this.museum_guide = guide;
+    }
+
+    public MuseumGuide getMuseumGuide() {
+        return this.museum_guide;
+    }
+
+    public boolean museumGuideActive() {
+        return this.museum_guide != null && this.museum_guide.getEnabled();
+    }
+
     /** Runs the supplied runnable, but waits until the refreshPreviewBitmapTask is no longer running.
      */
     private void runForPreviewTask(final Runnable runnable) {
@@ -8922,6 +8939,12 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                         Log.d(TAG, "time for computeHistogram: " + (System.currentTimeMillis() - debug_time_histogram));
                         Log.d(TAG, "time after computeHistogram: " + (System.currentTimeMillis() - debug_time));
                     }
+                }
+
+                // 博物馆引导层（474）：逐帧吃 preview bitmap 出检测/指标（内部 4Hz 节流），
+                // 与直方图/斑马纹同源同线程；旋转角与 zebra 同源（自然向 → 相机向）
+                if( preview.museumGuideActive() && preview_bitmap != null ) {
+                    preview.museum_guide.onPreviewFrame( preview_bitmap, preview.getDisplayRotationDegrees(false) );
                 }
 
                 if( preview.want_zebra_stripes && preview_bitmap != null && zebra_stripes_bitmap_buffer != null ) {

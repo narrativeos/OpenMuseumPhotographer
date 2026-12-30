@@ -11,6 +11,14 @@
         android:defaultValue="preference_preview_size_wysiwyg"
         />
 
+    <!-- 博物馆引导层（474）：目标检测锁定 + 三指标 + 高光多角度提示 + 台账角色标签 -->
+    <SwitchPreference
+        android:key="museum_guide"
+        android:title="博物馆引导"
+        android:summary="锁定引导框 / 指标条 / 高光侧转提示 / 台账角色标签（重启生效）"
+        android:defaultValue="true"
+        />
+
     <ListPreference
         android:key="preference_ghost_image"
         android:title="@string/preference_ghost_image"

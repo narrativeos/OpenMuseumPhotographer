@@ -23,6 +23,8 @@ class TargetDetector(private val context: Context) {
 
     private var detector: ObjectDetector? = null
     private var lastTimestampMs = -1L
+    /** GPU delegate 开关：逐帧检测跑不动（模拟器 swiftshader 常见）时退 CPU 重建。 */
+    private var gpuMode = true
 
     val isReady: Boolean get() = detector != null
 
@@ -35,9 +37,14 @@ class TargetDetector(private val context: Context) {
         fun directBuffer(): ByteBuffer =
             ByteBuffer.allocateDirect(bytes.size).apply { put(bytes); rewind() }
         detector = runCatching {
-            build(directBuffer(), gpu = true).also { Log.i(TAG, "检测器已建：GPU delegate") }
+            build(directBuffer(), gpu = gpuMode).also {
+                Log.i(TAG, if (gpuMode) "检测器已建：GPU delegate" else "检测器已建：CPU delegate")
+            }
         }.getOrElse {
-            Log.w(TAG, "GPU 建检测失败，退 CPU：${it.message}")
+            if (gpuMode) {
+                Log.w(TAG, "GPU 建检测失败，退 CPU：${it.message}")
+                gpuMode = false
+            }
             build(directBuffer(), gpu = false).also { Log.i(TAG, "检测器已建：CPU delegate") }
         }
     }.onFailure { Log.e(TAG, "检测器创建失败", it) }
@@ -66,11 +73,27 @@ class TargetDetector(private val context: Context) {
         var ts = System.currentTimeMillis()
         if (ts <= lastTimestampMs) ts = lastTimestampMs + 1
         lastTimestampMs = ts
-        return runCatching {
-            val opts = ImageProcessingOptions.builder().setRotationDegrees(rotationDegrees).build()
+        val opts = ImageProcessingOptions.builder().setRotationDegrees(rotationDegrees).build()
+        val first = runCatching {
             val result: ObjectDetectorResult = det.detectForVideo(mpImage, opts, ts)
             result.detections().mapNotNull { d -> toBox(d) }
-        }.onFailure { Log.w(TAG, "逐帧检测失败：${it.message}") }
+        }
+        if (first.isFailure && gpuMode) {
+            // 真机 GPU 一般能跑；模拟器 swiftshader 会 GL_INVALID_ENUM——退 CPU 重建重试一次。
+            // 失败态图的 native close 也可能抛 MediaPipeException，全程包着。
+            Log.w(TAG, "GPU 逐帧检测跑不动（${first.exceptionOrNull()?.message}）——退 CPU 重建")
+            gpuMode = false
+            runCatching { close() }
+            runCatching { create() }
+            val det2 = detector ?: return first.getOrDefault(emptyList())
+            ts = System.currentTimeMillis()
+            return runCatching {
+                val result2: ObjectDetectorResult = det2.detectForVideo(mpImage, opts, ts)
+                result2.detections().mapNotNull { d -> toBox(d) }
+            }.onFailure { Log.w(TAG, "CPU 逐帧检测失败：${it.message}") }
+                .getOrDefault(emptyList())
+        }
+        return first.onFailure { Log.w(TAG, "逐帧检测失败：${it.message}") }
             .getOrDefault(emptyList())
     }
 
