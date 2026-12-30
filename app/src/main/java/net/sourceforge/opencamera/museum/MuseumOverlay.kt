@@ -101,9 +101,24 @@ object MuseumOverlay {
         } else {
             paint.color = color
         }
-        paint.textSize = 14f * density
+        // 加大字号 + 暗底衬带确保可读
+        paint.textSize = 16f * density
         paint.textAlign = Paint.Align.CENTER
         val y = 10f * density + 2.5f * density + 12f * density + 11f * density
+        // 带暗底衬
+        val textW = paint.measureText(text)
+        val bgPaint = Paint()
+        bgPaint.color = 0x99000000.toInt()
+        bgPaint.style = Paint.Style.FILL
+        canvas.drawRoundRect(
+            android.graphics.RectF(
+                viewW / 2f - textW / 2f - 12f * density,
+                y - 14f * density,
+                viewW / 2f + textW / 2f + 12f * density,
+                y + 6f * density
+            ),
+            6f * density, 6f * density, bgPaint
+        )
         canvas.drawText(text, viewW / 2f, y, paint)
     }
 
@@ -176,23 +191,40 @@ object MuseumOverlay {
         canvas.drawLine(cx, cy, cx, cy + dy * arm, paint)
     }
 
-    /** 底部：间级/下一件指路 + 三支柱建议（暗色细字，不抢快门）。 */
+    /** 底部：间级/下一件指路 + 三支柱建议——带暗底衬、字号加大、行间距拉开。 */
     private fun drawBottomLines(canvas: Canvas, guide: MuseumGuide, density: Float, viewW: Float, viewH: Float) {
-        paint.textAlign = Paint.Align.CENTER
-        var y = viewH - 14f * density
         val advice = guide.adviceLine
-        if (advice.isNotEmpty()) {
-            paint.textSize = 11f * density
-            paint.color = 0x73FFCC80.toInt()
-            canvas.drawText(advice, viewW / 2f, y, paint)
-            y -= 15f * density
-        }
         val lines = listOf(guide.panoLine, guide.nextItemLine).filter { it.isNotEmpty() }
+        if (advice.isEmpty() && lines.isEmpty()) return
+
+        // 暗色半透明衬底，确保文字在任何画面上可读
+        val bottomPad = 12f * density
+        val lineH = 20f * density
+        val totalH = (if (advice.isNotEmpty()) 1 else 0) + lines.size
+        val blockH = totalH * lineH + bottomPad * 2
+        val blockTop = viewH - blockH - 48f * density // 48dp 留空给快门按钮
+        val bgPaint = Paint()
+        bgPaint.color = 0x99000000.toInt()
+        bgPaint.style = Paint.Style.FILL
+        val cornerR = 8f * density
+        canvas.drawRoundRect(
+            android.graphics.RectF(24f * density, blockTop, viewW - 24f * density, blockTop + blockH),
+            cornerR, cornerR, bgPaint
+        )
+
+        paint.textAlign = Paint.Align.CENTER
+        var y = blockTop + bottomPad + 14f * density
+        if (advice.isNotEmpty()) {
+            paint.textSize = 13f * density
+            paint.color = 0xCCFFCC80.toInt() // 琥珀色，可读
+            canvas.drawText(advice, viewW / 2f, y, paint)
+            y += lineH
+        }
         for (line in lines.asReversed()) {
-            paint.textSize = 11f * density
-            paint.color = 0x8CFFFFFF.toInt()
+            paint.textSize = 13f * density
+            paint.color = 0xCCFFFFFF.toInt()
             canvas.drawText(line, viewW / 2f, y, paint)
-            y -= 14f * density
+            y += lineH
         }
     }
 }
