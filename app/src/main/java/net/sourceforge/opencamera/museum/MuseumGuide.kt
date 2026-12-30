@@ -73,6 +73,7 @@ class MuseumGuide(context: Context) {
 
     @Volatile var guideTone = TONE_WARN
     @Volatile var guideText = "把展签/展品置于画面中央"
+    @Volatile var modelBlindSpot = false  // 模型不识别场景主体（画作/雕塑）
     @Volatile var flashMsg: String? = null
     @Volatile var flashUntilMs = 0L
 
@@ -128,13 +129,27 @@ class MuseumGuide(context: Context) {
                 Log.i(TAG, "检测：帧内 ${found.size} 条 → 候选 ${ranked.size} 条"
                     + (ranked.firstOrNull()?.let { " 首候选 ${it.category}/${it.score}" } ?: ""))
             }
-            if (ranked.isNotEmpty()) {
+            // 博物馆场景兆底：当所有检出目标都是小物件（< 10% 画面）而画作/展品不被
+            // COCO 识别时，不要锁小书脊——用中央参考框引导。
+            val frameArea2 = postRot.first.toFloat() * postRot.second.toFloat()
+            val allSmall = ranked.isNotEmpty() && ranked.all { it.box.area < frameArea2 * 0.10f }
+            if (ranked.isNotEmpty() && !allSmall) {
+                modelBlindSpot = false
                 candidatesCount = ranked.size
                 lockedCategory = ranked[0].category
                 val raw = ranked[0].box
                 currentBox = if (missTicks == 0) TargetRanking.smoothBox(currentBox, raw) else raw
                 missTicks = 0
+            } else if (allSmall) {
+                // 所有检出都是小物件——场景主体可能是模型盲区（画作/雕塑/青铜器）
+                // 不锁小目标，显示「模型不认识这类目标」+ 中央参考框
+                modelBlindSpot = true
+                candidatesCount = 0
+                lockedCategory = ""
+                currentBox = null
+                missTicks = 0
             } else {
+                modelBlindSpot = false
                 missTicks++
                 if (missTicks > 2) { // 丢失 2 拍宽限
                     currentBox = null
@@ -206,6 +221,7 @@ class MuseumGuide(context: Context) {
             else -> TONE_LOCKED
         }
         guideText = when {
+            modelBlindSpot && !feedback.locked -> "场景主体可能是画作/雕塑（模型盲区）——置于中央参考框内"
             !feedback.locked -> feedback.reasons.firstOrNull() ?: "未检出目标——把展签/展品置于画面中央"
             glareHint -> "高光偏强——侧转 15°~30° 补拍一张"
             feedback.level == GuideLevel.OK -> when {
